@@ -16,6 +16,6 @@ python retrieve-cluster-logs.py --cluster ${CLUSTER_NAME} --region ${CLUSTER_REG
 That script will write a tarball containing a file for each of a cluster's log streams to the working directory.
 
 There are a couple of things to keep in mind when using this script:
-* The bucket supplied to the script must [reside in the same region as the cluster's log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3ExportTasks.html#CreateS3Bucket), and [enable the access CloudWatch requires](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3ExportTasks.html#S3Permissions).
+* The bucket supplied to the script must [reside in the same region as the cluster's log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3ExportTasks.html#CreateS3Bucket), and the bucket's owner must [enable the access CloudWatch requires](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3ExportTasks.html#S3Permissions).
 * Depending on a cluster's age and size, the quantity of log data may be quite large. This is important because the data exported to S3 is not deleted. You can utilize the script's `--from-time` and `--to-time` parameters to reduce the amount of data exported to S3.
 * Always ensure that any sensitive information has been removed when attaching logs extracted by this script to github issues.

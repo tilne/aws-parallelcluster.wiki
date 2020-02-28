@@ -4,7 +4,7 @@ CloudWatch Logs Insights provides one method for interacting with your cluster's
 
 However, sometimes it's easier to work with the log files on your local machine. You can use the [utility script in this repo](https://github.com/aws/aws-parallelcluster/blob/develop/util/logging/retrieve-cluster-logs.py) to easily extract an archive of a cluster's logs from CloudWatch. Here's an example:
 
-```
+```bash
 #!/bin/bash
 BUCKET=logs-export-bucket
 CLUSTER_NAME=cluster-with-logs

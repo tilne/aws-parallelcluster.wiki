@@ -13,7 +13,7 @@ wget https://raw.githubusercontent.com/aws/aws-parallelcluster/develop/util/logg
 python retrieve-cluster-logs.py --cluster ${CLUSTER_NAME} --region ${CLUSTER_REGION} --bucket ${BUCKET}
 ```
 
-That script will write a tarball containing a file for each of a cluster's log streams to the working directory. It does this by first exporting to the specified S3 bucket an archive of all log streams containing data. It then downloads and decompresses these individual archives and compresses them into a single archive.
+That script will write a tarball containing a file for each of a cluster's log streams to the working directory. It does this by first exporting to the specified S3 bucket an archive of all log streams containing data. It then downloads and combines these individual archives into a single archive.
 
 ![cloudwatch-logs-archive](https://user-images.githubusercontent.com/55806862/75693747-44d86380-5c5c-11ea-90fa-ea843136be86.png)
 

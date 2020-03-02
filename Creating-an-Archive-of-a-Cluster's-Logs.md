@@ -13,7 +13,9 @@ wget https://raw.githubusercontent.com/aws/aws-parallelcluster/develop/util/logg
 python retrieve-cluster-logs.py --cluster ${CLUSTER_NAME} --region ${CLUSTER_REGION} --bucket ${BUCKET}
 ```
 
-That script will write a tarball containing a file for each of a cluster's log streams to the working directory.
+That script will write a tarball containing a file for each of a cluster's log streams to the working directory. It does this by first exporting to the specified S3 bucket an archive of all log streams containing data. It then downloads and decompresses these individual archives and compresses them into a single archive.
+
+![](file:///Users/tilne/Downloads/cloudwatch-logs-archive.png)
 
 There are a few things to keep in mind when using this script:
 * The bucket supplied to the script must [reside in the same region as the cluster's log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3ExportTasks.html#CreateS3Bucket), and the bucket's owner must [enable the access CloudWatch requires](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3ExportTasks.html#S3Permissions).

@@ -1,0 +1,1 @@
+SGE and Torque are scheduled to be deprecated in future releases of ParallelCluster.

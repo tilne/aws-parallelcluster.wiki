@@ -7,7 +7,8 @@ In order to create a user for the cluster, that user needs to exist on all the c
 1. Create users on the head node:
 
 ```bash
-$ sudo useradd newuser --disabled-password
+$ sudo useradd newuser --create-home
+$ sudo mkdir -p /home/newuser/.ssh
 ```
 
 2. Copy keypair, authorized_keys over to the new user's `.ssh` directory:
@@ -15,6 +16,8 @@ $ sudo useradd newuser --disabled-password
 ```
 $ sudo cp ~/.ssh/* /home/newuser/.ssh
 $ sudo chmod 600 /home/newuser/.ssh/*
+$ sudo chmod 700 /home/newuser/.ssh
+$ sudo chown -R newuser:newuser /home/newuser/.ssh
 ```
 
 3. Create a file in the shared directory (assuming /shared) with the user's username and UID like so:
@@ -31,9 +34,22 @@ $ echo "newuser2,`id -u newuser2`" >> /shared/userlistfile
 
 . "/etc/parallelcluster/cfnconfig"
 
+get_node_type() {
+    # Versions earlier than 3.0.0 use cfn_node_type.
+    # Versions 3.0.0 and later use node_type.
+    if [ -n "${cfn_node_type}" ]; then
+        echo $cfn_node_type
+    elif [ -n "${node_type}" ]; then
+        echo $node_type
+    else
+        echo 1>&2 "Unable to determine node type"
+        exit 1
+    fi
+}
+
 IFS=","
 
-if [ "${cfn_node_type}" = "ComputeFleet" ]; then
+if [ "$(get_node_type)" = "ComputeFleet" ]; then
     while read USERNAME USERID
     do
         # -M do not create home since head node is exporting /homes via NFS
@@ -47,21 +63,68 @@ fi
 
 5. Upload it to s3 and add to your config:
 
-```ini
+```
 $ aws s3 cp create_users.sh s3://[your_bucket]/
-...
-# Update your config with:
+```
 
+For versions prior to 3.0.0, update your config like the following:
+
+```ini
 [cluster clustername]
 s3_read_resource = arn:aws:s3:::[your_bucket]/*
 post_install = s3://[your_bucket]/create_users.sh
 ```
 
+For versions 3.0.0 and later, configure the script to be run for each compute queue (and make sure you grant permission for the nodes to read the script from S3 if necessary):
+
+```yaml
+Scheduling:
+  Scheduler: slurm
+  SlurmQueues:
+  - Name: queue0
+    ...
+    CustomActions:
+      OnNodeConfigured:
+        Script: s3://[your_bucket]/create_users.sh
+    ...
+    Iam:
+      S3Access:
+        - BucketName: [your_bucket]
+          KeyName: create_users.sh
+    ...
+  - Name: queue1
+    ...
+    CustomActions:
+      OnNodeConfigured:
+        Script: s3://[your_bucket]/create_users.sh
+    ...
+    Iam:
+      S3Access:
+        - BucketName: [your_bucket]
+          KeyName: create_users.sh
+    ...
+```
+
 6. Stop and update the running cluster:
 
+For versions prior to 3.0.0:
 ```
 $ pcluster stop [clustername]
 # no need to wait 
 $ pcluster update [clustername]
 $ pcluster start [clustername]
+```
+
+For versions 3.0.0 and later:
+```
+$ pcluster update-compute-fleet --cluster-name [clustername] --status STOP_REQUESTED
+# Wait for the following command to return "STOPPED"
+$ pcluster describe-compute-fleet --cluster-name [clustername] --query 'status'
+$ pcluster update-cluster --cluster-configuration /path/to/updated/config.yaml --cluster-name [clustername]
+# Wait for the following command to return "UPDATE_COMPLETE"
+$ pcluster describe-cluster --cluster-name [clustername] --query 'clusterStatus'
+$ pcluster update-compute-fleet --cluster-name [clustername] --status START_REQUESTED
+# Wait for the following command to return "RUNNING"
+$ pcluster describe-compute-fleet --cluster-name [clustername] --query 'status'
+
 ```
